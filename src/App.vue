@@ -2,6 +2,9 @@
 import { reactive, onMounted } from 'vue';
 
 import { Engine } from '@babylonjs/core/Engines/engine';
+// Register Babylon's video frame upload for the image sampler.
+import '@babylonjs/core/Engines/Extensions/engine.dynamicTexture';
+import '@babylonjs/core/Engines/Extensions/engine.videoTexture';
 import { Scene } from '@babylonjs/core/scene';
 import { UniversalCamera } from '@babylonjs/core/Cameras/universalCamera';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -35,7 +38,7 @@ let data = reactive({
 function createShaderMaterial(shader, scene) {
     let material = new ShaderMaterial(shader, scene, BASE_URL + 'shaders/' + shader, {
         attributes: ['position', 'uv'],
-        uniforms: ['worldViewProjection'],
+        uniforms: shader === 'ripple' ? ['worldViewProjection', 'time'] : ['worldViewProjection'],
         samplers: ['image']
     });
     material.backFaceCulling = false;
@@ -144,9 +147,7 @@ onMounted(() => {
     data.materials.custom = createShaderMaterial('custom', data.scene);
 
     // Create video textures
-    data.textures.video = new VideoTexture('video', BASE_URL + 'videos/dm_vector.mp4', data.scene, false,
-                                           false, VideoTexture.BILINEAR_SAMPLINGMODE, 
-                                           {autoUpdateTexture: true, autoPlay: true, loop: true, muted: true});
+    data.textures.video = new VideoTexture('video', BASE_URL + 'videos/dm_vector.mp4', data.scene, false, false, VideoTexture.BILINEAR_SAMPLINGMODE, {autoUpdateTexture: true, autoPlay: true, loop: true, muted: true});
 
     data.materials.standard.setTexture('image', data.textures.video);
     data.materials.blackwhite.setTexture('image', data.textures.video);
@@ -182,10 +183,17 @@ onMounted(() => {
     // Assign triangle a material
     rect.material = data.materials.standard;
 
+    const start_time = performance.now();
+
     // Animation function - called before each frame gets rendered
     data.scene.onBeforeRenderObservable.add(() => {
         if (data.filter !== rect.material.name) {
             rect.material = data.materials[data.filter];
+        }
+
+        if (data.filter === 'ripple') {
+            // The ripple shader expects elapsed time in seconds.
+            data.materials.ripple.setFloat('time', (performance.now() - start_time) / 1000.0);
         }
 
         if (data.textures[data.selected_texture] !== null) {
