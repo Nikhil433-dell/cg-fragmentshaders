@@ -29,7 +29,13 @@
     <!-- Main app element -->
     <div id="app"></div>
 
-    <!-- Vue app script -->
-    <script type="module" src="/src/main.js"></script>
+    <script type="module">
+        // Vite supplies import.meta.env. On GitHub Pages the repository root is served as plain HTML.
+        if (import.meta.env) {
+            import('./src/main.js');
+        } else {
+            location.replace('./pages/');
+        }
+    </script>
 </body>
 </html>
